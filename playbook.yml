@@ -1,0 +1,14 @@
+---
+- name: Create EC2 with IAM policy
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  
+  vars:
+    ansible_python_interpreter: /home/vijay/myenv/bin/python
+
+  collections:
+    - amazon.aws
+
+  roles:
+    - ec2

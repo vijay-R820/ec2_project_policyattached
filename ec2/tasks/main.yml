@@ -1,0 +1,42 @@
+---
+- name: Create IAM managed policy
+  amazon.aws.iam_managed_policy:
+    name: "{{ policy_name }}"
+    policy: "{{ lookup('file', '../../s3_policy.yml') | from_yaml | to_json }}"
+    state: present
+  register: s3_policy
+  ignore_errors: yes
+
+- debug:
+    var: s3_policy
+
+- name: Create IAM role
+  amazon.aws.iam_role:
+    name: "{{ role_name }}"
+    assume_role_policy_document: "{{ lookup('file', '../../ec2_policy.yml') | from_yaml | to_json }}"
+    managed_policies:
+      - "{{ s3_policy.policy.arn }}"
+    state: present
+
+- name: Create instance profile
+  amazon.aws.iam_instance_profile:
+    name: "{{ instance_profile }}"
+    role: "{{ role_name }}"
+    state: present
+
+- name: Launch 2 EC2 instances
+  amazon.aws.ec2_instance:
+    name: ec2-policy-as-code
+    key_name: cloud-watch
+    instance_type: t3.micro
+    image_id: ami-0ecb62995f68bb549   # Amazon Linux 2 (example)
+    region: "{{ region }}"
+    exact_count: 2
+    filters:
+      "tag:Purpose": PolicyAsCode
+    iam_instance_profile: "{{ instance_profile }}"
+    wait: yes
+    network:
+      assign_public_ip: yes
+    tags:
+      Purpose: PolicyAsCode
